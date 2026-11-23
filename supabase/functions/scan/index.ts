@@ -3,6 +3,9 @@ import { withSupabase } from "@supabase/server";
 import type { Database } from "../_shared/database.types.ts";
 import { createHash } from "node:crypto";
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default {
   fetch: withSupabase<Database>({ auth: "none" }, async (req, ctx) => {
     if (req.method !== "POST") {
@@ -18,16 +21,16 @@ export default {
       .update(deviceKey, "utf8")
       .digest("hex");
 
-    const { data: device, error: deviceError } = await ctx.supabaseAdmin.from(
-      "devices",
-    )
+    const { data: device, error: deviceError } = await ctx.supabaseAdmin
+      .from("devices")
       .select("id, name")
       .eq("key_hash", deviceKeyHash)
       .eq("active", true)
       .maybeSingle();
 
     if (deviceError) {
-      return Response.json({ error: deviceError.message }, { status: 400 });
+      console.error(deviceError);
+      return Response.json({ error: "Scan Failed" }, { status: 500 });
     }
 
     if (!device) {
@@ -41,22 +44,42 @@ export default {
       return Response.json({ error: "Body must be JSON" }, { status: 400 });
     }
 
-    if (typeof customerId !== "string" || !customerId.trim()) {
-      return Response.json({ error: "customerId is required" }, {
-        status: 400,
-      });
+    if (
+      typeof customerId !== "string" || !UUID_PATTERN.test(customerId.trim())
+    ) {
+      return Response.json({ error: "Customer ID not Found" }, { status: 404 });
     }
 
     const { data: customer, error: customerError } = await ctx.supabaseAdmin
       .from("customers")
-      .select("id, name, stamps")
+      .select("name")
       .eq("id", customerId)
-      .single();
+      .maybeSingle();
 
     if (customerError) {
-      return Response.json({ error: customerError.message }, { status: 400 });
+      console.error(customerError);
+      return Response.json({ error: "Scan Failed" }, { status: 500 });
     }
 
-    return Response.json({});
+    if (customer === null) {
+      return Response.json({ error: "Customer ID not Found" }, { status: 404 });
+    }
+
+    const { data: result, error: scanError } = await ctx.supabaseAdmin
+      .rpc("record_scan", { p_customer_id: customerId, p_device_id: device.id })
+      .single();
+
+    if (scanError) {
+      console.error(scanError);
+      return Response.json({ error: "Scan Failed" }, { status: 500 });
+    }
+
+    if (result.cooldown) {
+      return Response.json({
+        error: `Scanned ${customer.name} too Recently`,
+      }, { status: 429 });
+    }
+
+    return Response.json({ name: customer.name, ...result }, { status: 200 });
   }),
 };

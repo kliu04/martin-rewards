@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"scans": {
                   Row: {
-                    "created_at": string,"customer_id": string,"id": number,"kind": string,"stamps_after": number
+                    "created_at": string,"customer_id": string,"device_id": string,"id": number,"kind": string,"stamps_after": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"customer_id": string,"id"?: never,"kind": string,"stamps_after": number
+                    "created_at"?: string,"customer_id": string,"device_id": string,"id"?: never,"kind": string,"stamps_after": number
                   }
                   Update: {
-                    "created_at"?: string,"customer_id"?: string,"id"?: never,"kind"?: string,"stamps_after"?: number
+                    "created_at"?: string,"customer_id"?: string,"device_id"?: string,"id"?: never,"kind"?: string,"stamps_after"?: number
                   }
                   Relationships: [
                     {
@@ -68,6 +68,12 @@ export type Database = {
       columns: ["customer_id"]
 isOneToOne: false
       referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scans_device_id_fkey"
+      columns: ["device_id"]
+isOneToOne: false
+      referencedRelation: "devices"
       referencedColumns: ["id"]
     }
                   ]
@@ -77,7 +83,11 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "record_scan":
+{ Args: { "p_customer_id": string,"p_device_id": string }; Returns: {
+              "cooldown": boolean,"redeemed": boolean,"stamps": number
+            }[]
+                           }
           }
           Enums: {
             [_ in never]: never
