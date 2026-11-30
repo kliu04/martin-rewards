@@ -189,10 +189,10 @@ curl -L -X POST 'https://lvapjgjhzqkkoswerbcc.supabase.co/functions/v1/issue-pas
   --output test.pkpass
 ```
 
-## Adding a New Device
+## Adding a New Scanner
 
-Only devices in an allowlist can successfully scan the QR code. Each device has its own secret key, and the DB stores a SHA-256 hash of it.
-To add a new scanning device, generate a new device key using the command:
+Only scanners in an allowlist can successfully scan the QR code. Each scanner has its own secret key, and the DB stores a SHA-256 hash of it.
+To add a new scanner, generate a new scanner key using the command:
 
 ```sh
 openssl rand -hex 32
@@ -204,10 +204,10 @@ Make a hash of this key:
 printf %s '<your-key-here>' | shasum -a 256
 ```
 
-and insert it into the devices table, for example:
+and insert it into the scanners table, for example:
 
 ```sql
-insert into devices (name, key_hash) values ('Kevin iPhone', '<your-hash-here>');
+insert into scanners (name, key_hash) values ('Kevin iPhone', '<your-hash-here>');
 ```
 
-Add the full device key into a 'x-device-key' header when sending requests to the server.
+Add the full scanner key into a 'x-scanner-key' header when sending requests to the server.

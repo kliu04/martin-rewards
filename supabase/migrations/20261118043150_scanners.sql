@@ -1,4 +1,4 @@
-create table devices (
+create table scanners (
     id uuid primary key default gen_random_uuid(),
     name text not null,
     key_hash text not null unique,
@@ -6,5 +6,5 @@ create table devices (
     created_at timestamptz not null default now()
 );
 
-alter table devices enable row level security;
-grant select, insert on table public.devices to service_role;
+alter table scanners enable row level security;
+grant select, insert on table public.scanners to service_role;

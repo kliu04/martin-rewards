@@ -1,10 +1,8 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
 import type { Database } from "../_shared/database.types.ts";
+import { UUID_PATTERN } from "../_shared/constants.ts";
 import { createHash } from "node:crypto";
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default {
   fetch: withSupabase<Database>({ auth: "none" }, async (req, ctx) => {
@@ -12,41 +10,43 @@ export default {
       return Response.json({ error: "Method Not Allowed" }, { status: 405 });
     }
 
-    const deviceKey = req.headers.get("x-device-key")?.trim();
-    if (!deviceKey) {
+    const scannerKey = req.headers.get("x-scanner-key")?.trim();
+    if (!scannerKey) {
       return Response.json({ error: "Not Authorized" }, { status: 401 });
     }
 
-    const deviceKeyHash = createHash("sha256")
-      .update(deviceKey, "utf8")
+    const scannerKeyHash = createHash("sha256")
+      .update(scannerKey, "utf8")
       .digest("hex");
 
-    const { data: device, error: deviceError } = await ctx.supabaseAdmin
-      .from("devices")
+    const { data: scanner, error: scannerError } = await ctx.supabaseAdmin
+      .from("scanners")
       .select("id, name")
-      .eq("key_hash", deviceKeyHash)
+      .eq("key_hash", scannerKeyHash)
       .eq("active", true)
       .maybeSingle();
 
-    if (deviceError) {
-      console.error(deviceError);
-      return Response.json({ error: "Scan Failed" }, { status: 500 });
+    if (scannerError) {
+      console.error(scannerError);
+      return Response.json({ error: "Internal Server Error" }, { status: 500 });
     }
 
-    if (!device) {
+    if (!scanner) {
       return Response.json({ error: "Not Authorized" }, { status: 401 });
     }
 
-    let customerId: unknown;
+    let rawCustomerId: unknown;
     try {
-      ({ customerId } = await req.json());
+      ({ customerId: rawCustomerId } = await req.json());
     } catch {
       return Response.json({ error: "Body must be JSON" }, { status: 400 });
     }
 
-    if (
-      typeof customerId !== "string" || !UUID_PATTERN.test(customerId.trim())
-    ) {
+    const customerId = typeof rawCustomerId === "string"
+      ? rawCustomerId.trim()
+      : "";
+
+    if (!UUID_PATTERN.test(customerId)) {
       return Response.json({ error: "Customer ID not Found" }, { status: 404 });
     }
 
@@ -58,7 +58,7 @@ export default {
 
     if (customerError) {
       console.error(customerError);
-      return Response.json({ error: "Scan Failed" }, { status: 500 });
+      return Response.json({ error: "Internal Server Error" }, { status: 500 });
     }
 
     if (customer === null) {
@@ -66,12 +66,15 @@ export default {
     }
 
     const { data: result, error: scanError } = await ctx.supabaseAdmin
-      .rpc("record_scan", { p_customer_id: customerId, p_device_id: device.id })
+      .rpc("record_scan", {
+        p_customer_id: customerId,
+        p_scanner_id: scanner.id,
+      })
       .single();
 
     if (scanError) {
       console.error(scanError);
-      return Response.json({ error: "Scan Failed" }, { status: 500 });
+      return Response.json({ error: "Internal Server Error" }, { status: 500 });
     }
 
     if (result.cooldown) {

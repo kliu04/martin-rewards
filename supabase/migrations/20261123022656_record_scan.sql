@@ -1,4 +1,4 @@
-create or replace function record_scan(p_customer_id uuid, p_device_id uuid)
+create or replace function record_scan(p_customer_id uuid, p_scanner_id uuid)
 returns table (stamps int, redeemed boolean, cooldown boolean)
 language plpgsql
 as $$
@@ -25,13 +25,13 @@ begin
 
     if current_stamps = 6 then
         update customers set stamps = 0 where id = p_customer_id;
-        insert into scans (customer_id, device_id, stamps_after, kind)
-            values (p_customer_id, p_device_id, 0, 'redeem');
+        insert into scans (customer_id, scanner_id, stamps_after, kind)
+            values (p_customer_id, p_scanner_id, 0, 'redeem');
         return query select 0, true, false;
     else
         update customers set stamps = current_stamps + 1 where id = p_customer_id;
-        insert into scans (customer_id, device_id, stamps_after, kind)
-            values (p_customer_id, p_device_id, current_stamps + 1, 'stamp');
+        insert into scans (customer_id, scanner_id, stamps_after, kind)
+            values (p_customer_id, p_scanner_id, current_stamps + 1, 'stamp');
         return query select current_stamps + 1, false, false;
     end if;
 end;

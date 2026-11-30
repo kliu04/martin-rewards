@@ -37,7 +37,7 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"devices": {
+                },"scanners": {
                   Row: {
                     "active": boolean,"created_at": string,"id": string,"key_hash": string,"name": string
                   }
@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"scans": {
                   Row: {
-                    "created_at": string,"customer_id": string,"device_id": string,"id": number,"kind": string,"stamps_after": number
+                    "created_at": string,"customer_id": string,"id": number,"kind": string,"scanner_id": string,"stamps_after": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"customer_id": string,"device_id": string,"id"?: never,"kind": string,"stamps_after": number
+                    "created_at"?: string,"customer_id": string,"id"?: never,"kind": string,"scanner_id": string,"stamps_after": number
                   }
                   Update: {
-                    "created_at"?: string,"customer_id"?: string,"device_id"?: string,"id"?: never,"kind"?: string,"stamps_after"?: number
+                    "created_at"?: string,"customer_id"?: string,"id"?: never,"kind"?: string,"scanner_id"?: string,"stamps_after"?: number
                   }
                   Relationships: [
                     {
@@ -70,10 +70,10 @@ isOneToOne: false
       referencedRelation: "customers"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "scans_device_id_fkey"
-      columns: ["device_id"]
+      foreignKeyName: "scans_scanner_id_fkey"
+      columns: ["scanner_id"]
 isOneToOne: false
-      referencedRelation: "devices"
+      referencedRelation: "scanners"
       referencedColumns: ["id"]
     }
                   ]
@@ -84,7 +84,7 @@ isOneToOne: false
           }
           Functions: {
             "record_scan":
-{ Args: { "p_customer_id": string,"p_device_id": string }; Returns: {
+{ Args: { "p_customer_id": string,"p_scanner_id": string }; Returns: {
               "cooldown": boolean,"redeemed": boolean,"stamps": number
             }[]
                            }

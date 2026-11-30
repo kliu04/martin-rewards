@@ -1,7 +1,7 @@
 create table scans (
     id bigint generated always as identity primary key,
     customer_id uuid not null references customers(id) on delete cascade,
-    device_id uuid not null references devices(id),
+    scanner_id uuid not null references scanners(id),
     stamps_after int not null check (stamps_after between 0 and 6),
     kind text not null check (kind in ('stamp', 'redeem')),
     created_at timestamptz not null default now()
