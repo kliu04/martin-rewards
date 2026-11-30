@@ -38,4 +38,6 @@ export type PassJSON = {
   storeCard: StoreCard;
   barcodes: PassBarcode[];
   locations?: PassLocation[];
+  webServiceURL: string;
+  authenticationToken: string;
 };

@@ -5,6 +5,7 @@ import { Buffer } from "node:buffer";
 
 import type { PassJSON } from "./passTypes.ts";
 import type { Database, Tables } from "../_shared/database.types.ts";
+import { PASS_TYPE_ID } from "../_shared/constants.ts";
 
 type Customer = Tables<"customers">;
 
@@ -52,6 +53,8 @@ function buildPassSecrets() {
 
 const secrets = buildPassSecrets();
 
+const webServiceURL = `${requireEnv("SUPABASE_URL")}/functions/v1/apple-wallet`;
+
 function buildPassFiles(customer: Customer): PassFiles {
   return {
     ...images,
@@ -62,8 +65,8 @@ function buildPassFiles(customer: Customer): PassFiles {
 function buildPassJSON(customer: Customer): PassJSON {
   return {
     formatVersion: 1,
-    passTypeIdentifier: "pass.com.martinespressobar.rewards",
-    teamIdentifier: "8HCVC4VFUN", // Contained in pass.com.martinespressobar.rewards
+    passTypeIdentifier: PASS_TYPE_ID,
+    teamIdentifier: "8HCVC4VFUN", // Contained in PASS_TYPE_ID
     serialNumber: customer.id,
     organizationName: "Martin Espresso Bar",
     description: "Loyalty card for Martin Espresso Bar",
@@ -86,6 +89,8 @@ function buildPassJSON(customer: Customer): PassJSON {
         "relevantText": "Welcome to Martin Espresso Bar!",
       },
     ],
+    webServiceURL,
+    authenticationToken: customer.auth_token,
     barcodes: [
       {
         format: "PKBarcodeFormatQR",

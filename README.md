@@ -211,3 +211,23 @@ insert into scanners (name, key_hash) values ('Kevin iPhone', '<your-hash-here>'
 ```
 
 Add the full scanner key into a 'x-scanner-key' header when sending requests to the server.
+
+# Handling Updates
+
+When the card is added to Wallet, Apple will send a `POST` request to
+
+```
+/apple-wallet/v1/devices/:device/registrations/:passTypeId/:serialNumber,
+```
+
+which will be caught by `register.ts`. This will provide us with a unique ID per customer device and a push token so we can notify Apple on pass changes.
+
+The mapping of devices and customers will be stored in a new table: `registrations`.
+
+```sh
+curl -i -X POST \
+"https://lvapjgjhzqkkoswerbcc.supabase.co/functions/v1/apple-wallet/v1/devices/test-device-1/registrations/pass.com.martinespressobar.rewards/<customer-uuid>" \
+-H "Authorization: ApplePass <auth-token>" \
+-H "Content-Type: application/json" \
+-d '{"pushToken": "fake-token-123"}'
+```

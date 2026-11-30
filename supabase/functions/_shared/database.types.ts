@@ -25,17 +25,57 @@ export type Database = {
           Tables: {
             "customers": {
                   Row: {
-                    "created_at": string,"email": string,"id": string,"name": string,"stamps": number
+                    "auth_token": string,"created_at": string,"email": string,"id": string,"name": string,"stamps": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"id"?: string,"name": string,"stamps"?: number
+                    "auth_token"?: string,"created_at"?: string,"email": string,"id"?: string,"name": string,"stamps"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"id"?: string,"name"?: string,"stamps"?: number
+                    "auth_token"?: string,"created_at"?: string,"email"?: string,"id"?: string,"name"?: string,"stamps"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
+                  ]
+                },"devices": {
+                  Row: {
+                    "created_at": string,"id": string,"push_token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"push_token": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"push_token"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"registrations": {
+                  Row: {
+                    "created_at": string,"customer_id": string,"device_id": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"customer_id": string,"device_id": string,"id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"customer_id"?: string,"device_id"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "registrations_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "registrations_device_id_fkey"
+      columns: ["device_id"]
+isOneToOne: false
+      referencedRelation: "devices"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"scanners": {
                   Row: {
