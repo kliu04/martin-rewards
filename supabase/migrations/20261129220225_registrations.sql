@@ -8,4 +8,4 @@ create table registrations (
 );
 
 alter table registrations enable row level security;
-grant select, insert on table public.registrations to service_role;
+grant select, insert, delete on table public.registrations to service_role;

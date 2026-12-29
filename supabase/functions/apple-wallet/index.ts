@@ -2,6 +2,7 @@ import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
 import type { Database } from "../_shared/database.types.ts";
 import { register } from "./register.ts";
+import { unregister } from "./unregister.ts";
 
 const routes = [
   {
@@ -11,6 +12,14 @@ const routes = [
         "/apple-wallet/v1/devices/:device/registrations/:passTypeId/:serialNumber",
     }),
     handler: register,
+  },
+  {
+    method: "DELETE",
+    pattern: new URLPattern({
+      pathname:
+        "/apple-wallet/v1/devices/:device/registrations/:passTypeId/:serialNumber",
+    }),
+    handler: unregister,
   },
 ];
 

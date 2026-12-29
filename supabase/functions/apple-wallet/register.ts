@@ -1,5 +1,4 @@
-import { PASS_TYPE_ID, UUID_PATTERN } from "../_shared/constants.ts";
-import type { Handler } from "./types.ts";
+import { Handler, hasValidPassParams } from "./common.ts";
 
 export const register: Handler = async (req, ctx, params) => {
   const deviceId = params.device!; // created by apple
@@ -11,13 +10,9 @@ export const register: Handler = async (req, ctx, params) => {
     return Response.json({ error: "Not Authorized" }, { status: 401 });
   }
 
-  if (!UUID_PATTERN.test(customerId)) {
-    return Response.json({ error: "Not Authorized" }, { status: 401 });
-  }
-
   authToken = authToken.split("ApplePass ")[1];
 
-  if (!UUID_PATTERN.test(authToken)) {
+  if (!hasValidPassParams(customerId, passTypeId, authToken)) {
     return Response.json({ error: "Not Authorized" }, { status: 401 });
   }
 
@@ -35,10 +30,6 @@ export const register: Handler = async (req, ctx, params) => {
   }
 
   if (!existing_customer) {
-    return Response.json({ error: "Not Authorized" }, { status: 401 });
-  }
-
-  if (passTypeId !== PASS_TYPE_ID) {
     return Response.json({ error: "Not Authorized" }, { status: 401 });
   }
 
