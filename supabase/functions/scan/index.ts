@@ -1,8 +1,15 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
 import type { Database } from "../_shared/database.types.ts";
-import { UUID_PATTERN } from "../_shared/constants.ts";
+import { PASS_TYPE_ID, UUID_PATTERN } from "../_shared/constants.ts";
 import { createHash } from "node:crypto";
+import { requireEnv } from "../_shared/env.ts";
+
+const apns = Deno.createHttpClient({
+  cert: atob(requireEnv("SIGNER_CERT")),
+  key: atob(requireEnv("SIGNER_KEY")),
+  http1: false,
+});
 
 export default {
   fetch: withSupabase<Database>({ auth: "none" }, async (req, ctx) => {
@@ -82,6 +89,52 @@ export default {
         error: `Scanned ${customer.name} too Recently`,
       }, { status: 429 });
     }
+
+    const { data: registrations, error: registrationsError } = await ctx
+      .supabaseAdmin
+      .from("registrations")
+      .select("device_id, devices(push_token)")
+      .eq("customer_id", customerId);
+
+    if (registrationsError) {
+      console.error("scan: registrations lookup failed", registrationsError);
+    }
+
+    await Promise.all((registrations ?? []).map(async (r) => {
+      try {
+        const res = await fetch(
+          `https://api.push.apple.com/3/device/${r.devices.push_token}`,
+          {
+            method: "POST",
+            client: apns,
+            headers: { "apns-topic": PASS_TYPE_ID },
+            body: "{}",
+          },
+        );
+
+        if (!res.ok) {
+          const body = await res.text();
+          console.error("scan: apns push failed", res.status, body);
+
+          const isDeadToken = res.status === 410 ||
+            (res.status === 400 && body.includes("BadDeviceToken"));
+
+          if (isDeadToken) {
+            const { error: deleteError } = await ctx.supabaseAdmin
+              .from("devices")
+              .delete()
+              .eq("id", r.device_id)
+              .eq("push_token", r.devices.push_token);
+
+            if (deleteError) {
+              console.error("scan: device deletion failed", deleteError);
+            }
+          }
+        }
+      } catch (error) {
+        console.error("scan: apns push failed", error);
+      }
+    }));
 
     return Response.json({ name: customer.name, ...result }, { status: 200 });
   }),
