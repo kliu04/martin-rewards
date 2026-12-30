@@ -452,4 +452,4 @@ import_map = "./functions/deno.json"
 entrypoint = "./functions/apple-wallet/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
-# static_files = [ "./functions/apple-wallet/*.html" ]
+static_files = ["./functions/_shared/assets/*.png"]

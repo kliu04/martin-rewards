@@ -4,6 +4,7 @@ import type { Database } from "../_shared/database.types.ts";
 import { register } from "./register.ts";
 import { unregister } from "./unregister.ts";
 import { listUpdated } from "./listUpdated.ts";
+import { update } from "./update.ts";
 
 const routes = [
   {
@@ -13,6 +14,13 @@ const routes = [
         "/apple-wallet/v1/devices/:device/registrations/:passTypeId/:serialNumber",
     }),
     handler: register,
+  },
+  {
+    method: "GET",
+    pattern: new URLPattern({
+      pathname: "/apple-wallet/v1/passes/:passTypeId/:serialNumber",
+    }),
+    handler: update,
   },
   {
     method: "GET",
@@ -38,7 +46,7 @@ export default {
     for (const route of routes) {
       const match = route.pattern.exec(url);
       if (match && route.method === req.method) {
-        return route.handler(req, ctx, match.pathname.groups);
+        return await route.handler(req, ctx, match.pathname.groups);
       }
     }
     return Response.json({ error: "Not Found" }, { status: 404 });
